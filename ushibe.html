@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRANK FAST FOOD | Tanga Mjini</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --primary: #ffcc00; --dark: #0d0d0d; --card: #1a1a1a; --accent: #ff4400; }
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--dark); color: white; }
+        
+        .app-branding { background: #000; color: var(--primary); text-align: center; padding: 5px; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid #333; }
+
+        header { background: #000; padding: 15px 5%; border-bottom: 3px solid var(--primary); position: sticky; top:0; z-index:1000; display:flex; justify-content:space-between; align-items:center; }
+        .logo { font-weight: 900; color: var(--primary); font-size: 1.4rem; }
+        .cart-status { background: var(--primary); color: black; padding: 8px 20px; border-radius: 50px; cursor: pointer; font-weight: bold; }
+
+        #ofa-banner { display: none; background: var(--accent); color: white; text-align: center; padding: 10px; font-weight: bold; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+        .slogan-area { text-align: center; padding: 40px 20px; background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000'); background-size: cover; border-bottom: 2px solid var(--primary); }
+        .slogan-area h1 { color: var(--primary); font-size: 2.2rem; text-transform: uppercase; }
+        .slogan-area p { color: #00ff00; font-weight: bold; }
+
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; padding: 30px 5%; }
+        .food-card { background: var(--card); border-radius: 15px; overflow: hidden; border: 1px solid #333; text-align: center; padding-bottom: 15px; }
+        .food-img { width: 100%; height: 180px; object-fit: cover; }
+        .price { display: block; color: var(--primary); font-weight: 800; margin: 10px 0; font-size: 1.2rem; }
+        .add-btn { background: var(--primary); border: none; padding: 12px; width: 90%; font-weight: bold; cursor: pointer; border-radius: 8px; }
+
+        #modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:2000; overflow-y:auto; padding:20px; }
+        .modal-body { background: #111; max-width: 450px; margin: auto; padding: 25px; border-radius: 20px; border: 1px solid var(--primary); }
+        input, select { width: 100%; padding: 14px; margin: 8px 0; background: #222; border: 1px solid #444; color: white; border-radius: 8px; }
+
+        .admin-section { padding: 40px 5%; background: #050505; border-top: 2px solid #333; margin-top: 50px; }
+        .admin-box { background: #111; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #333; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; margin-top: 15px; }
+        th, td { border: 1px solid #333; padding: 12px; text-align: left; font-size: 13px; }
+        th { background: var(--primary); color: black; }
+        .btn-delete { background: #ff0000; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="app-branding">© 2026 FRANK FAST FOOD - TANGA</div>
+<div id="ofa-banner"></div>
+
+<header>
+    <div class="logo">FRANK FAST FOOD</div>
+    <div class="cart-status" onclick="openOrder()">KIKAPU (<span id="cart-count">0</span>)</div>
+</header>
+
+<div class="slogan-area">
+    <h1>ODA KWETU USHIBE!</h1>
+    <p>OFISI: MKABALA NA TIGO SHOP, TANGA MJINI 📍</p>
+</div>
+
+<div class="menu-grid" id="food-display"></div>
+
+<div id="modal">
+    <div class="modal-body">
+        <h2 style="color:var(--primary); text-align: center;">THIBITISHA ODA</h2>
+        <div id="order-details" style="background:#222; padding:15px; border-radius:10px; margin:15px 0;"></div>
+        <input type="text" id="cust-name" placeholder="Jina lako">
+        <input type="number" id="cust-phone" placeholder="Namba ya Simu">
+        <select id="cust-road">
+            <option value="">-- Chagua Mtaa wa Tanga --</option>
+            <script>
+                const mitaa = ["Barabara ya 1","Barabara ya 2","Barabara ya 3","Barabara ya 4","Barabara ya 5","Barabara ya 6","Barabara ya 7","Barabara ya 8","Barabara ya 9","Barabara ya 10","Barabara ya 11","Barabara ya 12","Barabara ya 13","Barabara ya 14","Barabara ya 15","Chumbageni","Ngamiani","Sahare","Bombo","Gofu","Kange","Masiwani","Makorora","Pongwe","Usagara","Magomeni","Raskazone","Donge"];
+                mitaa.forEach(m => document.write(`<option value="${m}">${m}</option>`));
+            </script>
+        </select>
+        <p style="font-size: 12px; color: var(--primary);">Lipa 5678901 kisha weka picha ya risiti:</p>
+        <input type="file" id="receipt-file" accept="image/*" onchange="processImg(this)">
+        <button class="add-btn" style="height:55px; margin-top:10px;" onclick="finishOrder()">KAMILISHA ODA & RISITI</button>
+        <button onclick="document.getElementById('modal').style.display='none'" style="background:none; border:none; color:gray; width:100%; margin-top:10px; cursor:pointer;">Funga</button>
+    </div>
+</div>
+
+<section class="admin-section">
+    <div id="admin-login-box" style="text-align: center;">
+        <input type="password" id="admin-pass" placeholder="Password: frank2026" style="max-width:200px;">
+        <button class="add-btn" style="max-width:100px;" onclick="unlockAdmin()">INGIA</button>
+    </div>
+    
+    <div id="admin-panel" style="display: none;">
+        <div class="admin-box">
+            <h3 style="color:var(--primary)">MENU MANAGER (ONGEZA CHAKULA KIPYA)</h3>
+            <input type="text" id="food-name-in" placeholder="Jina la Chakula">
+            <input type="number" id="food-price-in" placeholder="Bei (Tsh)">
+            <p style="font-size: 12px; margin-top: 10px;">Chagua picha kutoka kwenye simu yako:</p>
+            <input type="file" id="food-img-file" accept="image/*" onchange="processAdminImg(this)">
+            <button class="add-btn" style="background:#28a745; margin-bottom:10px;" onclick="addNewFood()">WEKA KWENYE MENU</button>
+            <div id="edit-menu-list" style="max-height: 200px; overflow-y: auto; background: #222; padding: 10px; border-radius: 5px;"></div>
+        </div>
+
+        <div class="admin-box">
+            <h3>WEKA OFA YA LEO</h3>
+            <input type="text" id="ofa-text" placeholder="Mfano: Leo Soda ni Bure!">
+            <button class="add-btn" style="max-width:150px;" onclick="saveOfa()">TANGAZA OFA</button>
+            <button class="btn-delete" style="padding:12px;" onclick="clearOfa()">FUTA OFA</button>
+        </div>
+
+        <div class="admin-box" style="overflow-x:auto;">
+            <h3>HISTORIA YA ODA</h3>
+            <table id="admin-table-content">
+                <thead><tr><th>Muda</th><th>Mteja</th><th>Mtaa</th><th>Chakula</th><th>Ramani</th><th>Action</th></tr></thead>
+                <tbody id="admin-table"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<script>
+const defaultFoods = [
+    { n: "Kisinia Special", p: 18000, i: "https://images.unsplash.com/photo-1567620905732-2d1ec7bb7445" },
+    { n: "Wali Kuku", p: 7000, i: "https://images.unsplash.com/photo-1569058242253-92a9c71f9867" },
+    { n: "Biriani Nyama", p: 8000, i: "https://images.unsplash.com/photo-1589302168068-964664d93dc0" }
+];
+
+let foods = JSON.parse(localStorage.getItem('frank_menu_v1')) || defaultFoods;
+let cart = []; let totalFood = 0; 
+let base64Img = ""; 
+let adminBase64Img = ""; 
+
+function renderMenu() {
+    document.getElementById('food-display').innerHTML = foods.map((f, idx) => `
+        <div class="food-card">
+            <img src="${f.i}" class="food-img">
+            <h3>${f.n}</h3>
+            <span class="price">Tsh ${f.p.toLocaleString()}</span>
+            <button class="add-btn" onclick="addToCart('${f.n}', ${f.p})">AGIZA</button>
+        </div>
+    `).join('');
+}
+
+function processAdminImg(input) {
+    const reader = new FileReader();
+    reader.onload = e => adminBase64Img = e.target.result;
+    reader.readAsDataURL(input.files[0]);
+}
+
+function addNewFood() {
+    const name = document.getElementById('food-name-in').value;
+    const price = document.getElementById('food-price-in').value;
+    if(!name || !price || !adminBase64Img) return alert("Jaza jina, bei na chagua picha!");
+    foods.push({ n: name, p: parseInt(price), i: adminBase64Img });
+    localStorage.setItem('frank_menu_v1', JSON.stringify(foods));
+    alert("Chakula kimeongezwa!");
+    location.reload();
+}
+
+function loadEditMenu() {
+    document.getElementById('edit-menu-list').innerHTML = foods.map((f, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #444; padding:5px;">
+            <span style="font-size:12px;">${f.n}</span>
+            <button class="btn-delete" style="padding:2px 5px;" onclick="deleteFoodItem(${i})">Futa</button>
+        </div>
+    `).join('');
+}
+
+function deleteFoodItem(index) {
+    if(confirm("Futa chakula hiki?")) {
+        foods.splice(index, 1);
+        localStorage.setItem('frank_menu_v1', JSON.stringify(foods));
+        location.reload();
+    }
+}
+
+if(localStorage.getItem('frank_ofa')) {
+    document.getElementById('ofa-banner').innerText = localStorage.getItem('frank_ofa');
+    document.getElementById('ofa-banner').style.display = 'block';
+}
+
+function addToCart(n, p) { cart.push({n, p}); totalFood += p; document.getElementById('cart-count').innerText = cart.length; }
+
+function openOrder() { 
+    if(!cart.length) return alert("Chagua chakula kwanza!");
+    document.getElementById('modal').style.display = 'block'; 
+    document.getElementById('order-details').innerHTML = `<b>Jumla:</b> Tsh ${totalFood.toLocaleString()}`; 
+}
+
+function processImg(input) {
+    const reader = new FileReader();
+    reader.onload = e => base64Img = e.target.result;
+    reader.readAsDataURL(input.files[0]);
+}
+
+// ==============================
+// SEHEMU YA RISITI ILIYOBORESHWA
+// ==============================
+function finishOrder() {
+    const name = document.getElementById('cust-name').value;
+    const phone = document.getElementById('cust-phone').value;
+    const road = document.getElementById('cust-road').value;
+    if(!name || !phone || !road || !base64Img) return alert("Jaza kila kitu na uweke risiti!");
+
+    const destination = encodeURIComponent(road + ", Tanga, Tanzania");
+    const gpsUrl = `https://www.google.com/maps/dir/?api=1&origin=-5.0703,39.0997&destination=${destination}&travelmode=driving`;
+
+    try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({unit:'mm', format:[80, 160]}); // Format ya risiti ndogo (Thermal)
+        
+        // Header
+        doc.setFontSize(16); doc.setTextColor(255, 204, 0); doc.text("FRANK FAST FOOD", 40, 15, {align: 'center'});
+        doc.setFontSize(10); doc.setTextColor(0, 0, 0); doc.text("ODA KWETU USHIBE!", 40, 22, {align: 'center'});
+        
+        doc.setLineWidth(0.5); doc.line(5, 25, 75, 25);
+        
+        // Ofisi Info
+        doc.setFontSize(9);
+        doc.text("📍 MKABALA NA TIGO SHOP, TANGA", 5, 32);
+        doc.text("📞 SIMU: 0626946720", 5, 37);
+        
+        doc.line(5, 40, 75, 40);
+
+        // Mteja Info
+        doc.setFontSize(10); doc.setFont("helvetica", "bold");
+        doc.text("MAALUM KWA MTEJA:", 5, 48);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Jina: ${name}`, 5, 54);
+        doc.text(`Simu: ${phone}`, 5, 60);
+        doc.text(`Eneo/Mtaa: ${road}`, 5, 66);
+        
+        doc.line(5, 70, 75, 70);
+
+        // Maelezo ya Oda
+        doc.setFont("helvetica", "bold"); doc.text("ODA YAKO:", 5, 78);
+        doc.setFont("helvetica", "normal");
+        const vyakula = cart.map(c => c.n).join(", ");
+        const lines = doc.splitTextToSize(vyakula, 65);
+        doc.text(lines, 5, 84);
+        
+        // Malipo
+        let yPos = 84 + (lines.length * 5);
+        doc.line(5, yPos, 75, yPos);
+        yPos += 8;
+        doc.setFontSize(12); doc.setFont("helvetica", "bold");
+        doc.text(`JUMLA: Tsh ${totalFood.toLocaleString()}`, 5, yPos);
+        
+        yPos += 10;
+        doc.setFontSize(8); doc.setFont("helvetica", "italic");
+        doc.text("Asante kwa kuchagua Frank Fast Food!", 40, yPos, {align: 'center'});
+
+        doc.save(`Risiti_Frank_${name}.pdf`);
+    } catch(e) { console.error("PDF Error: ", e); }
+
+    const order = { id: Date.now(), time: new Date().toLocaleTimeString(), name, phone, loc: road, food: cart.map(c=>c.n).join(", "), gps: gpsUrl };
+    let history = JSON.parse(localStorage.getItem('frank_v17')) || [];
+    history.push(order);
+    localStorage.setItem('frank_v17', JSON.stringify(history));
+
+    window.open(`https://wa.me/255626946720?text=${encodeURIComponent("ODA MPYA\nMteja: "+name+"\nSimu: "+phone+"\nMtaa: "+road+"\nChakula: "+cart.map(c=>c.n).join(", ")+"\nRamani: "+gpsUrl)}`);
+    location.reload();
+}
+
+function unlockAdmin() { 
+    if(document.getElementById('admin-pass').value === "frank2026") { 
+        document.getElementById('admin-login-box').style.display='none'; 
+        document.getElementById('admin-panel').style.display='block'; 
+        loadAdmin(); loadEditMenu();
+    } 
+}
+
+function saveOfa() { localStorage.setItem('frank_ofa', document.getElementById('ofa-text').value); location.reload(); }
+function clearOfa() { localStorage.removeItem('frank_ofa'); location.reload(); }
+
+function loadAdmin() {
+    const history = JSON.parse(localStorage.getItem('frank_v17')) || [];
+    document.getElementById('admin-table').innerHTML = history.reverse().map(o => `
+        <tr>
+            <td>${o.time}</td><td>${o.name}</td><td>${o.loc}</td><td>${o.food}</td>
+            <td><a href="${o.gps}" target="_blank" style="color:cyan;">📍 RAMANI</a></td>
+            <td><button class="btn-delete" onclick="deleteOrder(${o.id})">FUTA</button></td>
+        </tr>
+    `).join('');
+}
+
+function deleteOrder(id) {
+    if(confirm("Futa oda?")) {
+        let history = JSON.parse(localStorage.getItem('frank_v17')) || [];
+        history = history.filter(o => o.id !== id);
+        localStorage.setItem('frank_v17', JSON.stringify(history));
+        loadAdmin();
+    }
+}
+
+renderMenu();
+</script>
+</body>
+</html><link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-512.png">
+
+<script>
+  // Hii inafanya App iweze kufanya kazi kama App ya simu
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+</script><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffcc00"><script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then(reg => {
+      console.log('App yako imesajiliwa vizuri!', reg);
+    }).catch(err => {
+      console.log('Kuna hitilafu kwenye usajili:', err);
+    });
+  });
+}
+</script>
